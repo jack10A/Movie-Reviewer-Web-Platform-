@@ -35,7 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt_insert = $conn->prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)");
             if ($stmt_insert) {
                 
-                $stmt_insert->bind_param("sss", $name_val, $email_val, $password);
+                $password_hash = password_hash($password, PASSWORD_DEFAULT);
+                $stmt_insert->bind_param("sss", $name_val, $email_val, $password_hash);
                 if ($stmt_insert->execute()) {
                     $_SESSION['user_id'] = $stmt_insert->insert_id;
                     $_SESSION['user_name'] = $name_val;
