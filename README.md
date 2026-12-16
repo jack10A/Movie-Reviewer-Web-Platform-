@@ -52,6 +52,8 @@ php -S localhost:8000 -t "web project"
 
 Open http://localhost:8000/index.php. `config.php` is git-ignored; the example file holds placeholders only.
 
+Upgrading an existing database: run `php migrate_passwords.php` once from the `web project` folder. It hashes any password still stored in plain text, and it is safe to run twice.
+
 ## Database
 
 The repository does not ship a schema dump. These are the tables the code expects, written out so the app can be stood up from a clean database:
