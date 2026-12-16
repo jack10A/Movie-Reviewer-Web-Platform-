@@ -113,7 +113,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $user = $result->fetch_assoc();
 
                     
-                    if ($password_attempt === $user['password']) {
+                    $stored_password = $user['password'];
+                    $stored_is_hash = (password_get_info($stored_password)['algoName'] ?? 'unknown') !== 'unknown';
+
+                    if ($stored_is_hash
+                        ? password_verify($password_attempt, $stored_password)
+                        : hash_equals($stored_password, $password_attempt)) {
+                        // Rows written before hashing are upgraded the first time they log in.
+                        if (!$stored_is_hash) {
+                            $rehash_stmt = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+                            if ($rehash_stmt) {
+                                $rehash_value = password_hash($password_attempt, PASSWORD_DEFAULT);
+                                $rehash_stmt->bind_param("si", $rehash_value, $user['id']);
+                                $rehash_stmt->execute();
+                                $rehash_stmt->close();
+                            } else {
+                                error_log("Login rehash prepare error: " . $conn->error);
+                            }
+                        }
+
                         session_regenerate_id(true);
                         $_SESSION['user_id'] = $user['id'];
                         $_SESSION['user_name'] = $user['name'];
