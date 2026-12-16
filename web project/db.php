@@ -4,27 +4,36 @@ if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
+// Errors are logged, never printed to the page.
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 
-$db_host = 'localhost';
-$db_name = 'moviereviewer';
-$db_user = 'root';
-$db_pass = '';
-$db_port = 3308; 
+// Database settings live in config.php, which is not committed.
+// Copy config.example.php to config.php and fill in your own values.
+$config_file = __DIR__ . '/config.php';
+if (!file_exists($config_file)) {
+    http_response_code(500);
+    error_log('db.php: config.php is missing.');
+    die('Configuration missing. Copy config.example.php to config.php and fill in the database settings.');
+}
+$db_config = require $config_file;
 
+$db_host = $db_config['host'] ?? '127.0.0.1';
+$db_name = $db_config['name'] ?? '';
+$db_user = $db_config['user'] ?? '';
+$db_pass = $db_config['pass'] ?? '';
+$db_port = (int) ($db_config['port'] ?? 3306);
 
 $conn = new mysqli($db_host, $db_user, $db_pass, $db_name, $db_port);
 
-
 if ($conn->connect_error) {
-    
-    error_log("Database Connection failed: " . $conn->connect_error);
-    die("Database connection error. Please try again later or contact support. Error: " . $conn->connect_error);
+    error_log('db.php: database connection failed: ' . $conn->connect_error);
+    http_response_code(500);
+    die('Database connection error. Please try again later.');
 }
 
-
-$conn->set_charset("utf8mb4");
+$conn->set_charset('utf8mb4');
 
 
 // --- START:el REMEMBER ME CHECK LOGIC (cookies) ---
